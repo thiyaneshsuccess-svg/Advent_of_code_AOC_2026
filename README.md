@@ -70,5 +70,5 @@ Visit [Advent of Code 2026](https://adventofcode.com/2026) to explore the origin
 ---
 
 <p align="center">
-  **25 days. Countless problems. Continuous learning.**
+  **12 days. Countless problems. Continuous learning.**
 </p>
