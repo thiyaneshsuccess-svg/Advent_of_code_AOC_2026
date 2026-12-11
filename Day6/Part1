@@ -1,0 +1,40 @@
+from collections import defaultdict, deque
+
+graph = defaultdict(set)
+
+with open("input.txt") as f:
+    for line in f:
+        a, b = line.strip().split("-")
+        a = int(a)
+
+        for x in b.split(","):
+            if x:
+                x = int(x)
+                graph[a].add(x)
+                graph[x].add(a)
+
+def bfs(start):
+    dist = {start: 0}
+    queue = deque([start])
+
+    while queue:
+        node = queue.popleft()
+
+        for neighbour in graph[node]:
+            if neighbour not in dist:
+                dist[neighbour] = dist[node] + 1
+                queue.append(neighbour)
+
+    return max(dist.values())
+
+best_distance = float("inf")
+answer = None
+
+for node in graph:
+    distance = bfs(node)
+
+    if distance < best_distance:
+        best_distance = distance
+        answer = node
+
+print(answer)
