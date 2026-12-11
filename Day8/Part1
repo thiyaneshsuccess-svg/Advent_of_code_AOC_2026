@@ -1,0 +1,19 @@
+seed = "ntrhmspb"
+password_start = 1383
+password_length = 16
+
+word = seed
+step = 1
+
+while len(word) < password_start + password_length - 1:
+    # Take 'step' letters starting from position 'step'
+    # Reverse them and append them to the word
+    part = word[step - 1:step - 1 + step]
+    word += part[::-1]
+
+    step += 1
+
+password = word[password_start - 1:password_start - 1 + password_length]
+
+print("Generated length:", len(word))
+print("Password:", password)
