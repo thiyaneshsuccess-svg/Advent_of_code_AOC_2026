@@ -1,0 +1,35 @@
+
+def minimum_instructions(barcode):
+    n = len(barcode)
+
+    for length in range(1, n + 1):
+        pattern = [None] * length
+        valid = True
+
+        for i in range(n):
+            if barcode[i] == '?':
+                continue
+
+            position = i % length
+
+            if pattern[position] is None:
+                pattern[position] = barcode[i]
+
+            elif pattern[position] != barcode[i]:
+                valid = False
+                break
+
+        if valid:
+            return length
+
+
+total = 0
+
+with open("input.txt", "r") as file:
+    for line in file:
+        barcode = line.strip()
+
+        if barcode:
+            total += minimum_instructions(barcode)
+
+print(total)
