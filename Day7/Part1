@@ -1,0 +1,113 @@
+
+import re
+from fractions import Fraction
+
+coords = {}
+rules = []
+
+# Read input
+with open("input.txt", "r") as file:
+    for line in file:
+        line = line.strip().strip("`")
+
+        if not line:
+            continue
+
+        # Absolute coordinate
+        m = re.fullmatch(r"(\w+) is at (-?\d+),(-?\d+)", line)
+
+        if m:
+            rules.append(("at", m.group(1),
+                          (int(m.group(2)), int(m.group(3)))))
+            continue
+
+        # Relative coordinate
+        m = re.fullmatch(
+            r"(\w+) is ([+-]\d+),([+-]\d+) from (\w+)", line
+        )
+
+        if m:
+            rules.append(("rel", m.group(1),
+                          (int(m.group(2)), int(m.group(3)), m.group(4))))
+            continue
+
+        # Midpoint
+        m = re.fullmatch(
+            r"(\w+) is between (\w+) and (\w+)", line
+        )
+
+        if m:
+            rules.append(("mid", m.group(1),
+                          (m.group(2), m.group(3))))
+
+
+def assign(name, value):
+    if name in coords:
+        if coords[name] != value:
+            raise ValueError(f"Conflicting coordinates for {name}")
+        return False
+
+    coords[name] = value
+    return True
+
+
+# Repeatedly solve known relationships
+changed = True
+
+while changed:
+    changed = False
+
+    for typ, name, data in rules:
+
+        if typ == "at":
+            changed |= assign(name, data)
+
+        elif typ == "rel":
+            dx, dy, parent = data
+
+            if parent in coords:
+                x, y = coords[parent]
+                changed |= assign(name, (x + dx, y + dy))
+
+            if name in coords:
+                x, y = coords[name]
+                changed |= assign(parent, (x - dx, y - dy))
+
+        elif typ == "mid":
+            a, b = data
+
+            if a in coords and b in coords:
+                x1, y1 = coords[a]
+                x2, y2 = coords[b]
+
+                changed |= assign(
+                    name,
+                    ((x1 + x2) / 2, (y1 + y2) / 2)
+                )
+
+            if name in coords and a in coords:
+                x, y = coords[name]
+                ax, ay = coords[a]
+
+                changed |= assign(
+                    b,
+                    (2 * x - ax, 2 * y - ay)
+                )
+
+            if name in coords and b in coords:
+                x, y = coords[name]
+                bx, by = coords[b]
+
+                changed |= assign(
+                    a,
+                    (2 * x - bx, 2 * y - by)
+                )
+
+
+# Display SHOVEL coordinates
+x, y = coords["SHOVEL"]
+
+def display(value):
+    return str(value.numerator) if value.denominator == 1 else str(value)
+
+print(display(x) + "," + display(y))
