@@ -1,0 +1,102 @@
+
+from collections import deque
+from math import prod
+
+with open("input.txt", "r") as file:
+    regions = file.read().strip().split("\n\n")
+
+DIRECTIONS = [
+    (-1, 0),  # Up
+    (1, 0),   # Down
+    (0, -1),  # Left
+    (0, 1)    # Right
+]
+
+
+def shortest_path(grid, start, goal):
+    rows = len(grid)
+    cols = len(grid[0])
+
+    queue = deque([(start[0], start[1], 0)])
+    visited = {start}
+
+    while queue:
+        r, c, steps = queue.popleft()
+
+        if (r, c) == goal:
+            return steps
+
+        for dr, dc in DIRECTIONS:
+            nr, nc = r + dr, c + dc
+
+            if (
+                0 <= nr < rows
+                and 0 <= nc < cols
+                and grid[nr][nc] != "#"
+                and (nr, nc) not in visited
+            ):
+                visited.add((nr, nc))
+                queue.append((nr, nc, steps + 1))
+
+    return None
+
+
+def solve_region(grid):
+    rows = len(grid)
+    cols = len(grid[0])
+
+    visited = set()
+    total_moves = 0
+
+    for r in range(rows):
+        for c in range(cols):
+
+            if grid[r][c] == "#" or (r, c) in visited:
+                continue
+
+            # Discover one connected component.
+            queue = deque([(r, c)])
+            visited.add((r, c))
+
+            robot = None
+            shelter = None
+
+            while queue:
+                x, y = queue.popleft()
+
+                if grid[x][y] == "@":
+                    robot = (x, y)
+
+                elif grid[x][y] == "S":
+                    shelter = (x, y)
+
+                for dr, dc in DIRECTIONS:
+                    nx, ny = x + dr, y + dc
+
+                    if (
+                        0 <= nx < rows
+                        and 0 <= ny < cols
+                        and grid[nx][ny] != "#"
+                        and (nx, ny) not in visited
+                    ):
+                        visited.add((nx, ny))
+                        queue.append((nx, ny))
+
+            # Find this robot's independent shortest route.
+            if robot is not None and shelter is not None:
+                moves = shortest_path(grid, robot, shelter)
+                total_moves += moves
+
+    return total_moves
+
+
+answers = []
+
+for i, region in enumerate(regions, start=1):
+    grid = region.splitlines()
+    result = solve_region(grid)
+
+    answers.append(result)
+    print(f"Region {i}: {result}")
+
+print("Final answer:", prod(answers))
