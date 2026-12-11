@@ -1,0 +1,134 @@
+
+from collections import deque
+
+# Read the board
+with open("input.txt", "r") as file:
+    grid = [
+        line.strip().rstrip("\\")
+        for line in file
+        if line.strip()
+    ]
+
+rows = len(grid)
+cols = len(grid[0])
+
+# Directions: up, right, down, left
+directions = [
+    (-1, 0),
+    (0, 1),
+    (1, 0),
+    (0, -1)
+]
+
+# Each shape connects in exactly two directions
+shapes = {
+    "|": (1, 0, 1, 0),
+    "-": (0, 1, 0, 1),
+    "F": (0, 1, 1, 0),
+    "7": (0, 0, 1, 1),
+    "L": (1, 1, 0, 0),
+    "J": (1, 0, 0, 1)
+}
+
+base_time = {
+    "|": 2,
+    "-": 3,
+    "F": 5,
+    "7": 7,
+    "L": 11,
+    "J": 13
+}
+
+# Possible shapes for every cell
+possible = {}
+
+for r in range(rows):
+    for c in range(cols):
+        tile = grid[r][c]
+
+        if tile == "#":
+            continue
+
+        if tile == ".":
+            possible[(r, c)] = set(shapes.keys())
+        else:
+            possible[(r, c)] = {tile}
+
+
+def inside(r, c):
+    return 0 <= r < rows and 0 <= c < cols
+
+
+def compatible(shape1, shape2, direction):
+    # Both neighboring tiles must agree about
+    # whether they connect to each other.
+    opposite = (direction + 2) % 4
+
+    return (
+        shapes[shape1][direction]
+        == shapes[shape2][opposite]
+    )
+
+
+# Constraint propagation
+changed = True
+
+while changed:
+    changed = False
+
+    for (r, c), candidates in possible.items():
+
+        remove = set()
+
+        for shape in candidates:
+
+            for d, (dr, dc) in enumerate(directions):
+                nr = r + dr
+                nc = c + dc
+
+                # Board edge or obstruction:
+                # this direction cannot connect.
+                if not inside(nr, nc) or grid[nr][nc] == "#":
+                    if shapes[shape][d] == 1:
+                        remove.add(shape)
+                    continue
+
+                neighbor_candidates = possible[(nr, nc)]
+
+                # At least one neighboring shape must
+                # agree with this shape.
+                valid = any(
+                    compatible(shape, other, d)
+                    for other in neighbor_candidates
+                )
+
+                if not valid:
+                    remove.add(shape)
+
+        if remove:
+            possible[(r, c)] -= remove
+            changed = True
+
+
+# Calculate printing time
+total = 0
+deduced = 0
+unknown = 0
+
+for (r, c), candidates in possible.items():
+
+    if len(candidates) == 1:
+        shape = next(iter(candidates))
+
+        position_factor = 1 + r + 1000 * c
+
+        total += base_time[shape] * position_factor
+        deduced += 1
+
+    else:
+        unknown += 1
+
+
+print("Deduced traces:", deduced)
+print("Unknown traces:", unknown)
+print("Total printing time:", total)
