@@ -1,0 +1,47 @@
+buttons = ["6", "bksp", "*8", "9", "1->9",
+           "0->4", "/3", "*9", "oct"]
+
+def press(n, b):
+    if b == "6":
+        return int(str(n) + "6") if n else 6
+
+    if b == "9":
+        return int(str(n) + "9") if n else 9
+
+    if b == "bksp":
+        return n // 10
+
+    if b == "*8":
+        return n * 8
+
+    if b == "*9":
+        return n * 9
+
+    if b == "/3":
+        return n // 3
+
+    if b == "1->9":
+        return int(str(n).replace("1", "9"))
+
+    if b == "0->4":
+        return int(str(n).replace("0", "4"))
+
+    if b == "oct":
+        return int(oct(n)[2:])
+
+
+reachable = {0}
+current = {0}
+
+for _ in range(3):
+    new = set()
+
+    for n in current:
+        for b in buttons:
+            new.add(press(n, b))
+
+    reachable.update(new)
+    current = new
+
+print("Distinct numbers:", len(reachable))
+print("Sum:", sum(reachable))
