@@ -1,0 +1,184 @@
+
+from collections import deque
+from heapq import heappush, heappop
+from itertools import count
+from math import prod
+
+with open("input.txt", "r") as f:
+    data = f.read().strip()
+
+regions = data.split("\n\n")
+
+DIRECTIONS = [
+    (-1, 0),  # Up
+    (1, 0),   # Down
+    (0, -1),  # Left
+    (0, 1)    # Right
+]
+
+
+def solve_region(grid):
+    rows = len(grid)
+    cols = len(grid[0])
+
+    visited = set()
+    robots = []
+    shelters = []
+
+    # Find disconnected components.
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == "#" or (r, c) in visited:
+                continue
+
+            queue = deque([(r, c)])
+            visited.add((r, c))
+
+            component = []
+            start = None
+            shelter = None
+
+            while queue:
+                x, y = queue.popleft()
+                component.append((x, y))
+
+                if grid[x][y] == "@":
+                    start = (x, y)
+
+                if grid[x][y] == "S":
+                    shelter = (x, y)
+
+                for dx, dy in DIRECTIONS:
+                    nx, ny = x + dx, y + dy
+
+                    if (
+                        0 <= nx < rows
+                        and 0 <= ny < cols
+                        and grid[nx][ny] != "#"
+                        and (nx, ny) not in visited
+                    ):
+                        visited.add((nx, ny))
+                        queue.append((nx, ny))
+
+            if start is not None:
+                if shelter is None:
+                    raise ValueError("Robot has no shelter")
+
+                robots.append(start)
+                shelters.append(shelter)
+
+    n = len(robots)
+
+    # Precompute movement for every robot and direction.
+    moves = []
+    distances = []
+
+    for start, goal in zip(robots, shelters):
+        component_moves = {}
+
+        for x, y in visited:
+            pass
+
+        # The robot can only move inside its own component.
+        queue = deque([goal])
+        distance = {goal: 0}
+
+        while queue:
+            x, y = queue.popleft()
+
+            for dx, dy in DIRECTIONS:
+                nx, ny = x + dx, y + dy
+                pos = (nx, ny)
+
+                if (
+                    0 <= nx < rows
+                    and 0 <= ny < cols
+                    and grid[nx][ny] != "#"
+                    and pos not in distance
+                ):
+                    distance[pos] = distance[(x, y)] + 1
+                    queue.append(pos)
+
+        distances.append(distance)
+
+        for pos in distance:
+            x, y = pos
+            transitions = []
+
+            for dx, dy in DIRECTIONS:
+                nxt = (x + dx, y + dy)
+
+                if nxt in distance:
+                    transitions.append(nxt)
+                else:
+                    transitions.append(pos)
+
+            component_moves[pos] = transitions
+
+        moves.append(component_moves)
+
+    start_state = tuple(robots)
+    goal_state = tuple(shelters)
+
+    def heuristic(state):
+        return max(
+            distances[i][state[i]]
+            for i in range(n)
+        )
+
+    # A* search.
+    pq = []
+    serial = count()
+
+    heappush(
+        pq,
+        (heuristic(start_state), 0, next(serial), start_state)
+    )
+
+    best = {start_state: 0}
+
+    while pq:
+        _, steps, _, state = heappop(pq)
+
+        if steps != best[state]:
+            continue
+
+        if state == goal_state:
+            return steps
+
+        for direction in range(4):
+            new_state = tuple(
+                moves[i][state[i]][direction]
+                for i in range(n)
+            )
+
+            new_steps = steps + 1
+
+            if new_steps < best.get(new_state, float("inf")):
+                best[new_state] = new_steps
+
+                priority = new_steps + heuristic(new_state)
+
+                heappush(
+                    pq,
+                    (
+                        priority,
+                        new_steps,
+                        next(serial),
+                        new_state
+                    )
+                )
+
+    raise ValueError("No solution found")
+
+
+answers = []
+
+for index, region in enumerate(regions, start=1):
+    grid = region.splitlines()
+    result = solve_region(grid)
+
+    answers.append(result)
+    print(f"Region {index}: {result}")
+
+print("Product:", prod(answers))
