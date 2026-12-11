@@ -1,0 +1,41 @@
+
+with open("input.txt", "r") as file:
+    instructions = file.readlines()
+
+acc = 2026
+
+for line in instructions:
+    line = line.strip()
+
+    if not line:
+        continue
+
+    # Separate instruction and optional condition.
+    parts = line.split(" if ")
+    operation = parts[0]
+
+    # Check whether the condition is satisfied.
+    if len(parts) == 2:
+        condition = parts[1].split()
+
+        operator = condition[1]
+        threshold = int(condition[2])
+
+        if operator == "<" and not acc < threshold:
+            continue
+
+        if operator == ">" and not acc > threshold:
+            continue
+
+    # Execute the instruction.
+    expression = operation.replace("acc = ", "")
+
+    if expression.startswith("acc + "):
+        value = int(expression.replace("acc + ", ""))
+        acc += value
+
+    else:
+        value = int(expression.replace(" - acc", ""))
+        acc = value - acc
+
+print("Location ID:", acc)
