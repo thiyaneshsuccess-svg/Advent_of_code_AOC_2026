@@ -1,0 +1,45 @@
+seed = "ntrhmspb"
+start = 1383 + 10**14
+length = 16
+
+
+def get_length(n):
+    return len(seed) + n * (n + 1) // 2
+
+
+def get_char(pos):
+    # Find the first step whose string contains pos
+    low, high = 0, 1
+
+    while get_length(high) <= pos:
+        high *= 2
+
+    while low < high:
+        mid = (low + high) // 2
+
+        if get_length(mid) > pos:
+            high = mid
+        else:
+            low = mid + 1
+
+    n = low
+
+    # Trace the character backwards
+    while n > 0:
+        previous_length = get_length(n - 1)
+
+        if pos < previous_length:
+            n -= 1
+        else:
+            pos = 2 * n - 2 - (pos - previous_length)
+            n -= 1
+
+    return seed[pos]
+
+
+password = ""
+
+for i in range(length):
+    password += get_char(start - 1 + i)
+
+print(password)
