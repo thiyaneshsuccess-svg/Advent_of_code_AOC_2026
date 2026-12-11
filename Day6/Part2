@@ -1,0 +1,58 @@
+
+from collections import defaultdict, deque
+
+# Read input
+graph = defaultdict(set)
+
+with open("input.txt", "r") as file:
+    for line in file:
+        line = line.strip().strip("`")
+
+        if not line or "-" not in line:
+            continue
+
+        node, neighbours = line.split("-", 1)
+        node = int(node)
+
+        for neighbour in neighbours.split(","):
+            neighbour = int(neighbour)
+
+            # Make the graph undirected
+            graph[node].add(neighbour)
+            graph[neighbour].add(node)
+
+
+# BFS to calculate shortest distances
+def bfs(start):
+    distances = {start: 0}
+    queue = deque([start])
+
+    while queue:
+        current = queue.popleft()
+
+        for neighbour in graph[current]:
+            if neighbour not in distances:
+                distances[neighbour] = distances[current] + 1
+                queue.append(neighbour)
+
+    return distances
+
+
+# Two adjacent corners of the grid
+corner_a = 1223
+corner_b = 1451
+
+dist_a = bfs(corner_a)
+dist_b = bfs(corner_b)
+
+# Find coordinates of node 2026
+node = 2026
+
+u = (dist_a[node] - dist_b[node] + 40) // 2
+v = (dist_a[node] + dist_b[node] - 40) // 2
+
+# Convert to actual coordinates
+x = v + 20
+y = -u + 66
+
+print(f"{x},{y}")
